@@ -1,3 +1,4 @@
+import {withMailPayoff} from './mail-payoff.mjs';
 import { orderLines, PARKEN_OFFER_VERSION } from './parken-offer.mjs';
 
 export const INTERNAL_EMAIL = 'ferry@roofsignal.nl';
@@ -46,7 +47,7 @@ export async function sendDelivery(payload,apiKey,fetcher=fetch) {
   if (!apiKey) throw new Error('BREVO_NOT_CONFIGURED');
   const response=await fetcher('https://api.brevo.com/v3/smtp/email',{
     method:'POST',headers:{'api-key':apiKey,accept:'application/json','Content-Type':'application/json'},
-    body:JSON.stringify(payload),signal:AbortSignal.timeout(20000),
+    body:JSON.stringify(withMailPayoff(payload)),signal:AbortSignal.timeout(20000),
   });
   const result=await response.json().catch(()=>({}));
   if (response.ok && typeof result.messageId==='string') return {messageId:result.messageId};

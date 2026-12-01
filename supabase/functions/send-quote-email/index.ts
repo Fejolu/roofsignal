@@ -1,3 +1,4 @@
+import {withMailPayoff} from '../_shared/mail-payoff.mjs';
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { PDFDocument, StandardFonts, rgb } from "npm:pdf-lib@1.17.1";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
@@ -75,7 +76,7 @@ async function sendBrevo(payload: Record<string, unknown>) {
       accept: "application/json",
       "Content-Type": "application/json",
     },
-    body: JSON.stringify(payload),
+    body: JSON.stringify(withMailPayoff(payload)),
   });
   const body = await response.json();
   if (!response.ok) throw new Error(body.message || body.code || JSON.stringify(body));

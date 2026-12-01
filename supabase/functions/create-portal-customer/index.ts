@@ -1,3 +1,4 @@
+import {withMailPayoff} from '../_shared/mail-payoff.mjs';
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -144,7 +145,7 @@ function buildActivationEmail(actionLink: string, organizationName: string) {
   </body>
 </html>`;
 
-  return { subject, text, html };
+  return withMailPayoff({ subject, text, html });
 }
 
 async function sendActivationEmail(to: string, actionLink: string, organizationName: string) {

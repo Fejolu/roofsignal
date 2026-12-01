@@ -1,3 +1,4 @@
+import {withMailPayoff} from '../_shared/mail-payoff.mjs';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { createKvkHandler } from '../_shared/vve-kvk.mjs';
 import { processKvkBudgetWarning, kvkBudgetMessage } from '../_shared/vve-kvk-budget.mjs';
@@ -16,12 +17,12 @@ const processWarnings = () => processKvkBudgetWarning({
       const response = await fetch('https://api.brevo.com/v3/smtp/email', {
         method: 'POST',
         headers: { 'api-key': env('BREVO_API_KEY'), 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+        body: JSON.stringify(withMailPayoff({
           sender: { email: env('BREVO_FROM_EMAIL'), name: env('BREVO_FROM_NAME') || 'RoofSignal' },
           to: [{ email: 'ferry@roofsignal.nl' }],
           subject: message.subject, textContent: message.text,
           headers: { 'X-Mailin-Track': '0' }
-        }),
+        })),
         signal: AbortSignal.timeout(10000)
       });
       if (!response.ok) throw new Error('KVK_BUDGET_WARNING_MAIL_FAILED');

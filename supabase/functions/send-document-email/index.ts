@@ -1,3 +1,4 @@
+import {withMailPayoff} from '../_shared/mail-payoff.mjs';
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
@@ -5,7 +6,7 @@ const cors={"Access-Control-Allow-Origin":"https://www.roofsignal.nl","Access-Co
 const esc=(v:unknown)=>String(v||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 const money=(v:unknown)=>new Intl.NumberFormat("nl-NL",{style:"currency",currency:"EUR"}).format(Number(v||0));
 const b64=(bytes:Uint8Array)=>{let out="";for(let i=0;i<bytes.length;i+=0x8000)out+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(out)};
-async function send(payload:Record<string,unknown>){const response=await fetch("https://api.brevo.com/v3/smtp/email",{method:"POST",headers:{"api-key":Deno.env.get("BREVO_API_KEY")||"",accept:"application/json","Content-Type":"application/json"},body:JSON.stringify(payload)});const result=await response.json();if(!response.ok)throw new Error(result.message||JSON.stringify(result));return result}
+async function send(payload:Record<string,unknown>){const response=await fetch("https://api.brevo.com/v3/smtp/email",{method:"POST",headers:{"api-key":Deno.env.get("BREVO_API_KEY")||"",accept:"application/json","Content-Type":"application/json"},body:JSON.stringify(withMailPayoff(payload))});const result=await response.json();if(!response.ok)throw new Error(result.message||JSON.stringify(result));return result}
 
 serve(async(req)=>{
   if(req.method==="OPTIONS")return new Response("ok",{headers:cors});

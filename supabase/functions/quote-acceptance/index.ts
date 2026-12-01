@@ -1,3 +1,4 @@
+import {withMailPayoff} from '../_shared/mail-payoff.mjs';
 import { stampSimpleAcceptance, acceptanceRecipientMatches } from "../_shared/quote-simple-acceptance.mjs";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { PDFDocument, StandardFonts, rgb } from "npm:pdf-lib@1.17.1";
@@ -134,7 +135,7 @@ async function notifyAcceptance(quote: any, actorName: string, actorEmail: strin
   await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: { "api-key": apiKey, "Content-Type": "application/json", accept: "application/json" },
-    body: JSON.stringify({
+    body: JSON.stringify(withMailPayoff({
       sender: { email: fromEmail, name: fromName },
       to: [{ email: toEmail }],
       replyTo: { email: actorEmail },
@@ -149,7 +150,7 @@ async function notifyAcceptance(quote: any, actorName: string, actorEmail: strin
         "",
         "De opdracht staat in het RoofSignal-portaal klaar om in te plannen.",
       ].join("\n"),
-    }),
+    })),
   });
 }
 

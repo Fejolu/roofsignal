@@ -1,3 +1,4 @@
+import {withMailPayoff} from '../_shared/mail-payoff.mjs';
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
@@ -17,7 +18,7 @@ function makePdf(invoice:any,lines:any[]){
   return new TextEncoder().encode(pdf);
 }
 
-async function brevo(payload:Record<string,unknown>){const response=await fetch("https://api.brevo.com/v3/smtp/email",{method:"POST",headers:{"api-key":Deno.env.get("BREVO_API_KEY")||"",accept:"application/json","Content-Type":"application/json"},body:JSON.stringify(payload)});const result=await response.json();if(!response.ok)throw new Error(result.message||JSON.stringify(result));return result;}
+async function brevo(payload:Record<string,unknown>){const response=await fetch("https://api.brevo.com/v3/smtp/email",{method:"POST",headers:{"api-key":Deno.env.get("BREVO_API_KEY")||"",accept:"application/json","Content-Type":"application/json"},body:JSON.stringify(withMailPayoff(payload))});const result=await response.json();if(!response.ok)throw new Error(result.message||JSON.stringify(result));return result;}
 
 serve(async(req)=>{
   if(req.method!=="POST")return new Response(JSON.stringify({error:"Method not allowed"}),{status:405,headers});

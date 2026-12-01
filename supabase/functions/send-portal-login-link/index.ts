@@ -1,3 +1,4 @@
+import {withMailPayoff} from '../_shared/mail-payoff.mjs';
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -150,7 +151,7 @@ function buildPortalEmail(mode: EmailMode, actionLink: string, audience: PortalA
   </body>
 </html>`;
 
-  return { subject, text, html };
+  return withMailPayoff({ subject, text, html });
 }
 
 async function sendEmail(to: string, actionLink: string, mode: EmailMode, audience: PortalAudience, fullName = "") {

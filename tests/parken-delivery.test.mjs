@@ -36,7 +36,10 @@ test('accepted sends and duplicate idempotency responses do not become new messa
   const fetcher=async(url,request)=>{
     calls++;
     assert.equal(url,'https://api.brevo.com/v3/smtp/email');
-    assert.deepEqual(JSON.parse(request.body),p);
+    const sent=JSON.parse(request.body);
+    assert.deepEqual({...sent,textContent:p.textContent,htmlContent:p.htmlContent},p);
+    assert.ok(sent.textContent.startsWith(p.textContent));assert.match(sent.textContent,/RoofSignal · Property Intelligence$/);
+    assert.match(sent.htmlContent,/data-roofsignal-payoff/);assert.match(sent.htmlContent,/Property Intelligence/);
     return calls===1 ? new Response(JSON.stringify({messageId:'<test@brevo>'}),{status:201})
       : new Response(JSON.stringify({code:'duplicate_parameter',message:'Email for the idempotency key has already been processed'}),{status:400});
   };

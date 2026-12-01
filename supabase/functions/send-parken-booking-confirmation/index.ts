@@ -1,3 +1,4 @@
+import {withMailPayoff} from '../_shared/mail-payoff.mjs';
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { orderLines } from "../_shared/parken-offer.mjs";
@@ -29,7 +30,7 @@ async function sendBrevo(payload: Record<string, unknown>) {
   const response = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: { "api-key": apiKey, accept: "application/json", "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
+    body: JSON.stringify(withMailPayoff(payload)),
   });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(body.message || body.code || "E-mailverzending mislukt.");

@@ -1,3 +1,4 @@
+import {withMailPayoff} from '../_shared/mail-payoff.mjs';
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
@@ -51,14 +52,14 @@ serve(async (req) => {
   const response = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: { "api-key": Deno.env.get("BREVO_API_KEY") || "", accept: "application/json", "Content-Type": "application/json" },
-    body: JSON.stringify({
+    body: JSON.stringify(withMailPayoff({
       sender: { email: "ferry@roofsignal.nl", name: "F.J. Joosten | RoofSignal" },
       to: [{ email: recipient, name: organization.contact_name || organization.name }],
       bcc: [{ email: "ferry@roofsignal.nl", name: "F.J. Joosten" }],
       replyTo: { email: "ferry@roofsignal.nl", name: "F.J. Joosten | RoofSignal" },
       headers: { "X-Mailin-Track": "0" }, subject, textContent: message, htmlContent: html,
       attachment: [{ name: `${document.title || "RoofSignal-bijlage"}.pdf`, content: b64(bytes) }],
-    }),
+    })),
   });
   const result = await response.json();
   if (!response.ok) return new Response(JSON.stringify({ error: result.message || JSON.stringify(result) }), { status: 502, headers: cors });

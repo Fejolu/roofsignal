@@ -1,3 +1,4 @@
+import {withMailPayoff} from '../_shared/mail-payoff.mjs';
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { isWithdrawal, withdrawalReceipt } from "../_shared/withdrawal.mjs";
 
@@ -57,6 +58,7 @@ async function sendBrevoEmail(apiKey: string, fromEmail: string, fromName: strin
 }
 
 async function sendEmail(fromEmail: string, fromName: string, to: string, subject: string, text: string, html: string, replyTo: string) {
+  ({text, html} = withMailPayoff({text, html}));
   const emailProvider = (Deno.env.get("EMAIL_PROVIDER") || "brevo").trim().toLowerCase();
   const resendApiKey = (Deno.env.get("RESEND_API_KEY") || "").trim();
   if (emailProvider === "resend" && resendApiKey) {
