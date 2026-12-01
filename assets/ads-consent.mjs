@@ -81,9 +81,8 @@ function mount() {
     button.addEventListener('click', () => save(value)); actions.append(button);
   }
   document.body.append(panel);
-  const settings = document.createElement('button'); settings.type = 'button'; settings.className = 'rs-ads-settings'; settings.textContent = 'Advertentiemeting wijzigen';
-  settings.addEventListener('click', () => { panel.hidden = false; panel.querySelector('button').focus(); });
-  (document.querySelector('footer') || document.body).append(settings);
+  const settings = document.querySelector('[data-ads-settings]');
+  if (settings) settings.addEventListener('click', () => { panel.hidden = false; panel.querySelector('button').focus(); });
   panel.hidden = optedOut || Boolean(choice?.version === CONSENT_VERSION && Number.isFinite(choice.at) && Date.now() - choice.at < CONSENT_MAX_AGE);
   load();
 }

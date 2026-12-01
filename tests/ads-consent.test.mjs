@@ -24,16 +24,16 @@ test('Client conversion payload has a strict field allowlist and safe transactio
   assert.deepEqual(conversionPayload(data),{send_to:'AW-18511176766/J4uQCM6CzpsdEL7I6PpE',transaction_id:'rs_'+'a'.repeat(64),currency:'EUR',value:361.79});
   for(const patch of [{status:'paid_review_required'},{state:'pending'},{adsConversion:{...data.adsConversion,id:'SECRET'}},{adsConversion:{...data.adsConversion,currency:'USD'}}]) assert.equal(conversionPayload({...data,...patch}),null);
 });
-function browser({choice=null,optedOut=false}={}) {
+function browser({choice=null,optedOut=false,settingsPage=false}={}) {
   const nodes=[];const stored=new Map();const session=new Map();
   if(choice)stored.set('roofsignal-advertentiemeting',JSON.stringify(choice));
-  function node(tag){const n={tag,children:[],hidden:false,listeners:{},append(...a){this.children.push(...a);},setAttribute(){},addEventListener(k,f){this.listeners[k]=f;},querySelector(){return this.children.find(v=>v.tag==='button');},focus(){}};nodes.push(n);return n;}
+  function node(tag){const n={tag,children:[],hidden:false,listeners:{},append(...a){this.children.push(...a);},setAttribute(){},addEventListener(k,f){this.listeners[k]=f;},querySelector(){for(const child of this.children){if(child.tag==='button')return child;const nested=child.querySelector?.();if(nested)return nested;}},focus(){this.focused=true;}};nodes.push(n);return n;}
   const location=new URL('https://www.roofsignal.nl/inspectie-boeken/?booking='+'x'.repeat(40)+'&gclid=click_123');location.reload=()=>{};
-  const head=node('head'),body=node('body');const window={dataLayer:[]};
-  const context=vm.createContext({CONSENT_VERSION,CONSENT_MAX_AGE,consentGranted,safeAdsUrl,conversionPayload,window,location,history:{replaceState(_a,_b,url){location.href=url;}},navigator:{globalPrivacyControl:optedOut},URL,Date,Set,localStorage:{getItem:k=>stored.get(k)||null,setItem:(k,v)=>stored.set(k,v)},sessionStorage:{getItem:k=>session.get(k)||null,setItem:(k,v)=>session.set(k,v),removeItem:k=>session.delete(k)},document:{readyState:'complete',head,body,cookie:'',createElement:node,querySelector:()=>null}});
+  const head=node('head'),body=node('body'),settings=settingsPage?node('button'):null;const window={dataLayer:[]};
+  const context=vm.createContext({CONSENT_VERSION,CONSENT_MAX_AGE,consentGranted,safeAdsUrl,conversionPayload,window,location,history:{replaceState(_a,_b,url){location.href=url;}},navigator:{globalPrivacyControl:optedOut},URL,Date,Set,localStorage:{getItem:k=>stored.get(k)||null,setItem:(k,v)=>stored.set(k,v)},sessionStorage:{getItem:k=>session.get(k)||null,setItem:(k,v)=>session.set(k,v),removeItem:k=>session.delete(k)},document:{readyState:'complete',head,body,cookie:'',createElement:node,querySelector:selector=>selector==='[data-ads-settings]'?settings:null}});
   const src=fs.readFileSync(new URL('../assets/ads-consent.mjs',import.meta.url),'utf8').replace(/^import .*;\n/,'').replace(/export /g,'');
   vm.runInContext(src,context);
-  return {nodes,head,window,location,context,stored};
+  return {nodes,head,window,location,context,stored,settings};
 }
 test('Actual loader makes no Google request before consent or after refusal',()=>{
   const b=browser();assert.equal(b.head.children.filter(x=>x.tag==='script').length,0);assert.ok(!b.location.href.includes('booking'));
@@ -48,6 +48,19 @@ test('Opt-in loads once, keeps secrets out of payloads and deduplicates confirme
 });
 test('GPC overrides a previously granted consent',()=>{
   const b=browser({choice:{version:CONSENT_VERSION,granted:true,at:Date.now()},optedOut:true});assert.equal(b.head.children.filter(x=>x.tag==='script').length,0);
+});
+test('ordinary pages have no injected settings link while cookie settings can reopen and revoke an existing choice',()=>{
+  const ordinary=browser({choice:{version:CONSENT_VERSION,granted:false,at:Date.now()}});
+  assert.equal(ordinary.nodes.filter(node=>node.tag==='button').length,2);
+  assert.ok(!ordinary.nodes.some(node=>node.textContent==='Advertentiemeting wijzigen'));
+  const b=browser({choice:{version:CONSENT_VERSION,granted:true,at:Date.now()},settingsPage:true});
+  const panel=b.nodes.find(node=>node.tag==='section');
+  assert.equal(panel.hidden,true);
+  b.settings.listeners.click();assert.equal(panel.hidden,false);
+  assert.equal(b.nodes.find(node=>node.textContent==='Weigeren').focused,true);
+  b.nodes.find(node=>node.textContent==='Weigeren').listeners.click();
+  assert.equal(panel.hidden,true);
+  assert.equal(JSON.parse(b.stored.get('roofsignal-advertentiemeting')).granted,false);
 });
 
 test('facade entry link survives URL cleaning while arbitrary scope and secrets are removed',()=>{assert.equal(safeAdsUrl('https://www.roofsignal.nl/inspectie-boeken/?scope=facade&booking=secret'),'https://www.roofsignal.nl/inspectie-boeken/?scope=facade');assert.equal(safeAdsUrl('https://www.roofsignal.nl/inspectie-boeken/?scope=private-address'),'https://www.roofsignal.nl/inspectie-boeken/');});
